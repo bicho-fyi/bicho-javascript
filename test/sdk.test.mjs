@@ -102,6 +102,18 @@ test('Chrome, Firefox and Safari raw stacks retain coordinates without URL crede
   }
 });
 
+test('a long V8 exception message cannot crowd its frames out of the payload', async () => {
+  setup();
+  const message = 'validation detail\n'.repeat(2200);
+  const error = new Error(message);
+  error.stack = `Error: ${message}\n    at checkout (https://app.invalid/cart.js?private=yes:9:4)`;
+  assert.ok(Bicho.captureException(error));
+  assert.equal(await Bicho.flush(), true);
+  assert.equal(event().exception.message, message.slice(0, 16384));
+  assert.equal(event().exception.stacktrace.trim(), 'at checkout (https://app.invalid/cart.js:9:4)');
+  assert.ok(Buffer.byteLength(requests[0].body) <= 60 * 1024);
+});
+
 test('privacy hook, recursive capture, hostile thrown values and structured data', async () => {
   setup({ beforeSend(value) {
     assert.equal(Bicho.captureMessage('recursive'), undefined);

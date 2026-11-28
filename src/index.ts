@@ -238,9 +238,13 @@ export function createClient(configuration: Options): Client {
       };
       if (message) event.message = scrub(text(value, 16384));
       else {
-        const stack = read(value, 'stack');
+        let stack = read(value, 'stack');
         const name = read(value, 'name');
         const errorMessage = read(value, 'message');
+        if (typeof stack === 'string' && typeof name === 'string' && typeof errorMessage === 'string' && errorMessage.length > 16384) {
+          const end = name.length + 2 + errorMessage.length;
+          if (stack.startsWith('\n    at ', end) && stack.startsWith(`${name}: `) && stack.startsWith(errorMessage, name.length + 2)) stack = stack.slice(end + 1);
+        }
         event.exception = {
           type: typeof name === 'string' ? scrub(name.slice(0, 512)) : 'NonError',
           message: scrub(text(typeof errorMessage === 'string' ? errorMessage : value, 16384)),

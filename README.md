@@ -139,7 +139,7 @@ Return the event or `null` from this synchronous hook. Throwing or returning a p
 
 ## Transport, privacy and limits
 
-The SDK sends OTLP exception attributes and sanitized stack text. Each occurrence has a stable `log.record.uid`, retained across retries. Bicho derives its event lookup ID from the UID and project, so the SDK's returned UID is not the server's event ID. Equal errors can group into one issue while remaining separate occurrences.
+The SDK sends OTLP exception attributes and sanitized stack text. When V8 repeats an exception message longer than 16,384 characters at the start of the stack, the SDK sends the frames without that header and keeps the first 16,384 characters in the message field. Each occurrence has a stable `log.record.uid`, retained across retries. Bicho derives its event lookup ID from the UID and project, so the SDK's returned UID is not the server's event ID. Equal errors can group into one issue while remaining separate occurrences.
 
 Populated OTLP partial-success responses are never retried. Rejected records count as failed delivery. Network failures and HTTP 429/502/503/504 responses get up to two retries with the same serialized record. Rate limits, browser shutdown and request timeouts can still lose events; there is no persistent offline queue or delivery guarantee.
 
