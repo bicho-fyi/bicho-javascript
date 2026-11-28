@@ -2,6 +2,12 @@
 
 This package follows [Semantic Versioning](https://semver.org/): patch releases fix bugs, minor releases add compatible features, and major releases contain breaking changes.
 
+## [1.1.1] (2026-11-28)
+
+### Fixed
+
+- Keep V8 stack frames when long exception messages would otherwise hide the failing line or push the report over 60 KiB. This also covers multibyte text.
+
 ## [1.1.0] (2026-10-14)
 
 ### Added

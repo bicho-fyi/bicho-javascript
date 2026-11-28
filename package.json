@@ -1,7 +1,9 @@
 {
   "name": "@bicho-fyi/javascript",
-  "version": "1.1.0",
-  "publishConfig": { "access": "public" },
+  "version": "1.1.1",
+  "publishConfig": {
+    "access": "public"
+  },
   "description": "JavaScript SDK for reporting browser and backend errors to Bicho",
   "type": "module",
   "author": {
@@ -25,7 +27,10 @@
   "bugs": {
     "url": "https://github.com/bicho-fyi/bicho-javascript/issues"
   },
-  "sideEffects": ["./dist/browser.js", "./dist/bicho.min.js"],
+  "sideEffects": [
+    "./dist/browser.js",
+    "./dist/bicho.min.js"
+  ],
   "main": "./dist/index.js",
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",

@@ -102,6 +102,12 @@ function attribute(key: string, value: string | number | boolean) {
   return { key, value: typeof value === 'boolean' ? { boolValue: value } : typeof value === 'number' ? { doubleValue: value } : { stringValue: value } };
 }
 
+function withoutV8Header(stack: string, name: string, message: string): string {
+  const end = name.length + 2 + message.length;
+  const newline = stack[end] === '\r' ? end + 1 : end;
+  return stack.startsWith('\n    at ', newline) && stack.startsWith(`${name}: `) && stack.startsWith(message, name.length + 2) ? stack.slice(newline + 1) : stack;
+}
+
 export type Client = {
   captureException: (exception: unknown, options?: CaptureOptions) => string | undefined;
   captureMessage: (message: string, options?: CaptureOptions) => string | undefined;
@@ -111,7 +117,7 @@ export type Client = {
 
 export function createClient(configuration: Options): Client {
   const browser = typeof window !== 'undefined' && typeof window.addEventListener === 'function';
-  const sdk = { name: browser ? 'bicho.javascript.browser' : 'bicho.javascript', version: '1.1.0' };
+  const sdk = { name: browser ? 'bicho.javascript.browser' : 'bicho.javascript', version: '1.1.1' };
   let options: Options | undefined;
   let endpoint = '';
   let fetcher: typeof fetch;
@@ -242,8 +248,7 @@ export function createClient(configuration: Options): Client {
         const name = read(value, 'name');
         const errorMessage = read(value, 'message');
         if (typeof stack === 'string' && typeof name === 'string' && typeof errorMessage === 'string' && errorMessage.length > 16384) {
-          const end = name.length + 2 + errorMessage.length;
-          if (stack.startsWith('\n    at ', end) && stack.startsWith(`${name}: `) && stack.startsWith(errorMessage, name.length + 2)) stack = stack.slice(end + 1);
+          stack = withoutV8Header(stack, name, errorMessage);
         }
         event.exception = {
           type: typeof name === 'string' ? scrub(name.slice(0, 512)) : 'NonError',
@@ -277,9 +282,17 @@ export function createClient(configuration: Options): Client {
         };
       }
       if (clean.message === undefined && !clean.exception) return undefined;
-      const payload = serialize(clean);
-      const length = encoder.encode(payload).length;
-      if (length > 60 * 1024) return undefined;
+      let payload = serialize(clean);
+      const maxBytes = 60 * 1024;
+      if (encoder.encode(payload).length > maxBytes) {
+        const ex = clean.exception;
+        if (!ex?.stacktrace) return undefined;
+        const frames = withoutV8Header(ex.stacktrace, ex.type, ex.message);
+        if (frames === ex.stacktrace) return undefined;
+        ex.stacktrace = frames;
+        payload = serialize(clean);
+        if (encoder.encode(payload).length > maxBytes) return undefined;
+      }
       queue.push({ payload, attempts: 0, expires: Date.now() + 60000, ready: 0 });
       pump();
       return id;

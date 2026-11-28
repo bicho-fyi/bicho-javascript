@@ -71,7 +71,7 @@ Backend capture is manual. The SDK does not install Node process listeners or ch
 
 ```html
 <script
-  src="https://cdn.jsdelivr.net/npm/@bicho-fyi/javascript@1.1.0/dist/bicho.min.js"
+  src="https://cdn.jsdelivr.net/npm/@bicho-fyi/javascript@1.1.1/dist/bicho.min.js"
   data-endpoint="https://collector.example/v1/logs"
   data-key="YOUR_PUBLIC_KEY"
   data-service-name="storefront"
@@ -81,7 +81,7 @@ Backend capture is manual. The SDK does not install Node process listeners or ch
 ></script>
 ```
 
-The CDN URL becomes available after version 1.1.0 is published to npm. You can host `dist/bicho.min.js` yourself, or use `dist/index.js` with native browser ESM.
+jsDelivr serves the bundle after the pinned version is published to npm. You can also host `dist/bicho.min.js` yourself or use `dist/index.js` with native browser ESM.
 
 | Attribute | Purpose |
 | --- | --- |
@@ -139,7 +139,7 @@ Return the event or `null` from this synchronous hook. Throwing or returning a p
 
 ## Transport, privacy and limits
 
-The SDK sends OTLP exception attributes and sanitized stack text. When V8 repeats an exception message longer than 16,384 characters at the start of the stack, the SDK sends the frames without that header and keeps the first 16,384 characters in the message field. Each occurrence has a stable `log.record.uid`, retained across retries. Bicho derives its event lookup ID from the UID and project, so the SDK's returned UID is not the server's event ID. Equal errors can group into one issue while remaining separate occurrences.
+The SDK sends OTLP exception attributes and sanitized stack text. V8 repeats the exception message above the stack frames. The SDK omits that header if the message exceeds 16,384 characters or the report would exceed 60 KiB. Each occurrence has a stable `log.record.uid`, retained across retries. Bicho derives its event lookup ID from the UID and project, so the SDK's returned UID is not the server's event ID. Equal errors can group into one issue while remaining separate occurrences.
 
 Populated OTLP partial-success responses are never retried. Rejected records count as failed delivery. Network failures and HTTP 429/502/503/504 responses get up to two retries with the same serialized record. Rate limits, browser shutdown and request timeouts can still lose events; there is no persistent offline queue or delivery guarantee.
 
